@@ -6,3 +6,5 @@ target/**
 
 .cargo/registry
 .cargo/git
+
+.vscode/
