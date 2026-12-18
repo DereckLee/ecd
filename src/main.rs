@@ -4,7 +4,7 @@ use std::process::ExitCode;
 use clap::{CommandFactory, Parser};
 use rayon::prelude::*;
 
-use ecd::cli::{CheckArgs, Cli, Commands, CompleteArgs, ConvertArgs, EncodingsArgs};
+use ecd::cli::{CheckArgs, Cli, Commands, CompleteArgs, ConvertArgs, EncodingsArgs, RenameArgs};
 use ecd::color::ColorWhen;
 use ecd::convert::{ConvertOptions, convert_file};
 use ecd::detect::detect_file;
@@ -28,6 +28,7 @@ fn run() -> anyhow::Result<()> {
         Some(Commands::Check(args)) => execute_check(args, cli.color),
         Some(Commands::Encodings(args)) => execute_encodings(args),
         Some(Commands::Convert(args)) => execute_convert(args),
+        Some(Commands::Rename(args)) => execute_rename(args, cli.color),
         Some(Commands::Complete(args)) => execute_complete(args),
         None => {
             let mut stdout = io::stdout().lock();
@@ -66,6 +67,10 @@ fn execute_convert(args: ConvertArgs) -> anyhow::Result<()> {
         &opts,
     )
     .map_err(|e| anyhow::anyhow!("{e}"))
+}
+
+fn execute_rename(args: RenameArgs, color: ColorWhen) -> anyhow::Result<()> {
+    ecd::rename::run(&args, color)
 }
 
 fn execute_check(args: CheckArgs, color: ColorWhen) -> anyhow::Result<()> {

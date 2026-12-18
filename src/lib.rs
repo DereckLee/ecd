@@ -10,6 +10,7 @@ pub mod detect;
 pub mod encodings;
 pub mod error;
 pub mod output;
+pub mod rename;
 pub mod walk;
 
 pub use cli::Cli;

@@ -19,6 +19,8 @@ EXAMPLES:
   ecd encodings                     List valid encoding names
   ecd encodings -l                  Same as above
   ecd convert -f a.txt --from utf-8 --to gbk   Convert encoding
+  ecd rename -r -d ./a              Preview name fixes (dry run, auto-detect source encoding)
+  ecd rename --from gbk --to utf-8 -r -d ./a --apply   Rename gbk-misread names to UTF-8
 ";
 
 #[derive(Parser, Debug)]
@@ -53,6 +55,8 @@ pub enum Commands {
     Encodings(EncodingsArgs),
     /// Convert file encoding
     Convert(ConvertArgs),
+    /// Rename file and directory names that were mis-decoded between encodings
+    Rename(RenameArgs),
     /// Generate shell completions to stdout
     #[command(hide = true)]
     Complete(CompleteArgs),
@@ -106,6 +110,66 @@ pub struct ConvertArgs {
     /// Overwrite existing output file
     #[arg(long = "force")]
     pub force: bool,
+}
+
+#[derive(Args, Debug)]
+pub struct RenameArgs {
+    /// Directory/directories whose entries to rename (repeatable)
+    #[arg(
+        short = 'd',
+        long = "dir",
+        value_name = "PATH",
+        value_hint = ValueHint::DirPath,
+        required = true
+    )]
+    pub dirs: Vec<PathBuf>,
+
+    /// Recurse into subdirectories (only direct children are considered when omitted)
+    #[arg(short = 'r', long = "recursive")]
+    pub recursive: bool,
+
+    /// Encoding the current names were mis-decoded as (auto-detect per name when omitted; requires --to utf-8)
+    #[arg(
+        long = "from",
+        value_name = "ENC",
+        value_parser = encodings::supported_encoding_parser()
+    )]
+    pub from_encoding: Option<String>,
+
+    /// Encoding to decode the recovered bytes as
+    #[arg(
+        long = "to",
+        value_name = "ENC",
+        default_value = "utf-8",
+        value_parser = encodings::supported_encoding_parser()
+    )]
+    pub to_encoding: String,
+
+    /// Actually rename entries (default is a dry run)
+    #[arg(long = "apply")]
+    pub apply: bool,
+
+    /// Additional directory names to exclude
+    #[arg(short = 'e', long = "exclude", value_name = "NAME")]
+    pub excludes: Vec<String>,
+
+    /// Disable default directory excludes (.git, node_modules, target)
+    #[arg(long = "no-default-excludes")]
+    pub no_default_excludes: bool,
+
+    /// Print per-entry skip reasons
+    #[arg(short = 'v', long = "verbose")]
+    pub verbose: bool,
+
+    /// Suppress plan output (errors and conflicts only)
+    #[arg(short = 'q', long = "quiet")]
+    pub quiet: bool,
+}
+
+impl RenameArgs {
+    pub fn effective_excludes(&self) -> Vec<String> {
+        merge_excludes(self.no_default_excludes, &self.excludes)
+    }
 }
 
 #[derive(Args, Debug)]
@@ -173,14 +237,19 @@ pub struct CheckArgs {
     pub quiet: bool,
 }
 
+/// Default excludes (unless disabled) plus user-supplied directory names.
+pub fn merge_excludes(no_default_excludes: bool, extra: &[String]) -> Vec<String> {
+    let mut excludes = Vec::new();
+    if !no_default_excludes {
+        excludes.extend(DEFAULT_EXCLUDES.iter().map(|s| (*s).to_string()));
+    }
+    excludes.extend(extra.iter().cloned());
+    excludes
+}
+
 impl CheckArgs {
     pub fn effective_excludes(&self) -> Vec<String> {
-        let mut excludes = Vec::new();
-        if !self.no_default_excludes {
-            excludes.extend(DEFAULT_EXCLUDES.iter().map(|s| (*s).to_string()));
-        }
-        excludes.extend(self.excludes.clone());
-        excludes
+        merge_excludes(self.no_default_excludes, &self.excludes)
     }
 
     /// Glob pattern for file filtering; `*` when `-p` is omitted.

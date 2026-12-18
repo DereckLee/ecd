@@ -27,6 +27,7 @@ ecd check -d ./src      # [UTF-8] src/main.rs
 - **BOM fast-path** for UTF-8 / UTF-16
 - **Parallel detection** with configurable worker threads
 - **Encoding conversion** between any two supported encodings (`ecd convert`)
+- **Fix garbled file/directory names** — rename mis-decoded names back to readable text, with explicit `--from`/`--to` or per-name auto-detection (`ecd rename`)
 
 ## Install
 
@@ -75,7 +76,61 @@ ecd encodings
 # Convert between supported encodings (stdout when -o is omitted)
 ecd convert -f man.txt --from utf-8 --to gbk
 ecd convert -f man.txt --from gbk --to utf-8 -o man.utf8.txt
+
+# Preview fixing garbled names under ./a (dry run: nothing is renamed)
+ecd rename -r -d ./a
+# [auto: gbk] a/涓枃.txt -> a/中文.txt
+
+# Explicit encodings, then actually rename
+ecd rename --from gbk --to utf-8 -r -d ./a --apply
 ```
+
+### Fixing garbled file names (`ecd rename`)
+
+Windows stores file names as UTF-16, so a garbled name is repaired by treating the
+**current name as bytes that were wrongly decoded with `--from`**:
+
+1. encode the current name back with `--from` to recover the original bytes
+2. strictly decode those bytes with `--to` (default `utf-8`)
+3. rename the entry if the result differs and is a valid file name
+
+| Garbled name | Cause | Command |
+| ------------ | ----- | ------- |
+| `涓枃.txt` | UTF-8 name decoded as GBK | `ecd rename --from gbk --to utf-8 -r -d ./a` |
+| `ÖÐÎÄ.txt` | GBK name decoded as Windows-1252 | `ecd rename --from windows-1252 --to gbk -r -d ./a` |
+| `“ú–{Œê.txt` | Shift_JIS name decoded as Windows-1252 | `ecd rename --from windows-1252 --to shift_jis -r -d ./a` |
+| `ÁcÅé¤¤¤å´ú¸Õ.txt` | Big5 name decoded as Windows-1252 | `ecd rename --from windows-1252 --to big5 -r -d ./a` |
+| `ÇÑ±¹¾î.txt` | EUC-KR name decoded as Windows-1252 | `ecd rename --from windows-1252 --to euc-kr -r -d ./a` |
+
+Both `--from` and `--to` accept **any of the 38 supported encodings**, so the same
+rule handles Simplified/Traditional Chinese, Japanese, Korean, Cyrillic and
+Western names. The WHATWG codecs used here cover the common Windows codepages:
+`shift_jis` includes Windows-31J/CP932, `euc-kr` includes CP949, `gbk` includes
+GB18030. (CP437/CP850 are not WHATWG encodings and remain on the planned list.)
+
+**Auto-detection** — omit `--from` (with `--to utf-8`, the default) and `ecd`
+tries every usable source encoding per name, keeps only results that strictly
+decode as UTF-8 and pass Windows file-name validation, then ranks them by text
+plausibility plus the built-in charset detector. The chosen encoding is shown as
+`[auto: gbk]`. When two different encodings produce equally plausible but
+different names (common for very short Latin-1 names such as `café`), auto-mode
+does **not** guess: the entry is skipped as ambiguous and `-v` lists the
+alternatives. Auto-detection is only offered for `--to utf-8`; for other targets
+specify `--from` explicitly, which is fully deterministic.
+
+`ecd rename` is a **dry run by default** — it only prints the plan, conflicts, and
+skips. Add `--apply` to rename. It never overwrites existing entries: target
+collisions are reported as conflicts and left untouched (exit code 1). Renaming
+is recursive with `-r` (direct children only otherwise), processes children
+before their parent directories, skips symlinks/junctions, and honors the same
+default excludes (`.git`, `node_modules`, `target`) as `check`.
+
+Names that already contain `�` (U+FFFD) lost information when the damage happened
+and cannot be restored; they are skipped and reported with `-v`. Source encodings
+with duplicate byte-to-character mappings (e.g. some Big5 and Shift_JIS pairs)
+can also lose information when the name was garbled; such names are either
+skipped or shown with a different result in the dry-run preview, so review the
+preview before passing `--apply`.
 
 ### Options
 
