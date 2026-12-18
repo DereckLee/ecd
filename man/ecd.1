@@ -45,19 +45,5 @@ Convert file encoding
 .TP
 ecd\-rename(1)
 Rename file and directory names that were mis\-decoded between encodings
-.SH EXTRA
-EXAMPLES:
-  ecd check \-f man.txt              Detect encoding of one file
-  ecd check \-d ./src                Scan directory (top level only)
-  ecd check \-r \-p "*.java"          Find Java files under current directory
-  ecd check \-r \-d . \-p "*.java"     Recursively find Java files in a path
-  ecd check \-d . \-p "*.rs"          Filter by glob pattern
-  ecd check \-f a.txt \-f b.txt       Multiple files
-  ecd check \-d . \-i ascii \-v        Skip ASCII, show stats
-  ecd encodings                     List valid encoding names
-  ecd encodings \-l                  Same as above
-  ecd convert \-f a.txt \-\-from utf\-8 \-\-to gbk   Convert encoding
-  ecd rename \-r \-d ./a              Preview name fixes (dry run, auto\-detect source encoding)
-  ecd rename \-\-from gbk \-\-to utf\-8 \-r \-d ./a \-\-apply   Rename gbk\-misread names to UTF\-8
 .SH VERSION
 v0.2.1

@@ -7,7 +7,7 @@ use crate::encodings;
 
 pub const DEFAULT_EXCLUDES: &[&str] = &[".git", "node_modules", "target"];
 
-pub const AFTER_HELP: &str = "\
+pub const CHECK_AFTER_HELP: &str = "\
 EXAMPLES:
   ecd check -f man.txt              Detect encoding of one file
   ecd check -d ./src                Scan directory (top level only)
@@ -16,11 +16,27 @@ EXAMPLES:
   ecd check -d . -p \"*.rs\"          Filter by glob pattern
   ecd check -f a.txt -f b.txt       Multiple files
   ecd check -d . -i ascii -v        Skip ASCII, show stats
+";
+
+pub const ENCODINGS_AFTER_HELP: &str = "\
+EXAMPLES:
   ecd encodings                     List valid encoding names
   ecd encodings -l                  Same as above
+";
+
+pub const CONVERT_AFTER_HELP: &str = "\
+EXAMPLES:
   ecd convert -f a.txt --from utf-8 --to gbk   Convert encoding
+";
+
+pub const RENAME_AFTER_HELP: &str = "\
+EXAMPLES:
   ecd rename -r -d ./a              Preview name fixes (dry run, auto-detect source encoding)
   ecd rename --from gbk --to utf-8 -r -d ./a --apply   Rename gbk-misread names to UTF-8
+
+EXIT STATUS:
+  0   Success (including a dry run with no conflicts)
+  1   Conflicts or rename errors occurred; conflicting entries are left untouched
 ";
 
 #[derive(Parser, Debug)]
@@ -30,8 +46,7 @@ EXAMPLES:
     about = "Detect text file character encodings",
     long_about = "Detect text file character encodings.\n\n\
                   Supports 38 encodings including UTF-8, GBK, Big5, Shift_JIS, and Windows code pages.\n\
-                  Scan files or directories in parallel; single-file mode prints the encoding name only.",
-    after_help = AFTER_HELP
+                  Scan files or directories in parallel; single-file mode prints the encoding name only."
 )]
 pub struct Cli {
     /// When to colorize encoding labels (`[UTF-8]`, `[SKIP]`, …) in batch output
@@ -50,12 +65,16 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Commands {
     /// Detect file encoding(s)
+    #[command(after_help = CHECK_AFTER_HELP)]
     Check(CheckArgs),
     /// List valid encoding names
+    #[command(after_help = ENCODINGS_AFTER_HELP)]
     Encodings(EncodingsArgs),
     /// Convert file encoding
+    #[command(after_help = CONVERT_AFTER_HELP)]
     Convert(ConvertArgs),
     /// Rename file and directory names that were mis-decoded between encodings
+    #[command(after_help = RENAME_AFTER_HELP)]
     Rename(RenameArgs),
     /// Generate shell completions to stdout
     #[command(hide = true)]
@@ -114,7 +133,8 @@ pub struct ConvertArgs {
 
 #[derive(Args, Debug)]
 pub struct RenameArgs {
-    /// Directory/directories whose entries to rename (repeatable)
+    /// Directory/directories whose entries to rename (repeatable; required — renaming never
+    /// defaults to the current directory)
     #[arg(
         short = 'd',
         long = "dir",
@@ -132,7 +152,7 @@ pub struct RenameArgs {
     #[arg(
         long = "from",
         value_name = "ENC",
-        value_parser = encodings::supported_encoding_parser()
+        value_parser = encodings::rename_from_parser()
     )]
     pub from_encoding: Option<String>,
 

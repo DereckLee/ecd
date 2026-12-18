@@ -176,11 +176,8 @@ complete -c ecd -n "__fish_ecd_using_subcommand convert" -l strict -d 'Fail on d
 complete -c ecd -n "__fish_ecd_using_subcommand convert" -l bom -d 'Write BOM for UTF-8 / UTF-16 output'
 complete -c ecd -n "__fish_ecd_using_subcommand convert" -l force -d 'Overwrite existing output file'
 complete -c ecd -n "__fish_ecd_using_subcommand convert" -s h -l help -d 'Print help (see more with \'--help\')'
-complete -c ecd -n "__fish_ecd_using_subcommand rename" -s d -l dir -d 'Directory/directories whose entries to rename (repeatable)' -r -f -a "(__fish_complete_directories)"
-complete -c ecd -n "__fish_ecd_using_subcommand rename" -l from -d 'Encoding the current names were mis-decoded as (auto-detect per name when omitted; requires --to utf-8)' -r -f -a "utf-8\t''
-utf-16le\t''
-utf-16be\t''
-gbk\t''
+complete -c ecd -n "__fish_ecd_using_subcommand rename" -s d -l dir -d 'Directory/directories whose entries to rename (repeatable; required — renaming never defaults to the current directory)' -r -f -a "(__fish_complete_directories)"
+complete -c ecd -n "__fish_ecd_using_subcommand rename" -l from -d 'Encoding the current names were mis-decoded as (auto-detect per name when omitted; requires --to utf-8)' -r -f -a "gbk\t''
 big5\t''
 shift_jis\t''
 euc-jp\t''

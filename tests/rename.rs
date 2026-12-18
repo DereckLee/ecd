@@ -46,7 +46,9 @@ fn rename_help_prints() {
         .stdout(predicate::str::contains("--from"))
         .stdout(predicate::str::contains("--to"))
         .stdout(predicate::str::contains("--apply"))
-        .stdout(predicate::str::contains("--recursive"));
+        .stdout(predicate::str::contains("--recursive"))
+        .stdout(predicate::str::contains("ecd rename -r -d ./a"))
+        .stdout(predicate::str::contains("EXIT STATUS"));
 }
 
 #[test]
@@ -66,7 +68,35 @@ fn rename_rejects_utf16_from() {
         .arg(dir.path())
         .assert()
         .failure()
-        .stderr(predicate::str::contains("no native encoder"));
+        .stderr(predicate::str::contains("utf-16le"));
+}
+
+#[test]
+fn rename_rejects_utf8_from() {
+    let dir = tempdir().unwrap();
+    bin()
+        .args(["rename", "--from", "utf-8", "-d"])
+        .arg(dir.path())
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("utf-8"));
+}
+
+#[cfg(unix)]
+#[test]
+fn rename_rejects_symlink_root() {
+    use std::os::unix::fs::symlink;
+
+    let real = tempdir().unwrap();
+    let link = tempdir().unwrap().path().join("link");
+    symlink(real.path(), &link).unwrap();
+
+    bin()
+        .args(["rename", "-r", "-d"])
+        .arg(&link)
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("symlink/junction"));
 }
 
 #[test]

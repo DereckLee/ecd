@@ -90,9 +90,9 @@ always\:"Always colorize (ANSI escapes; useful for piping to \`less -R\`)"))' \
 ;;
 (rename)
 _arguments "${_arguments_options[@]}" : \
-'*-d+[Directory/directories whose entries to rename (repeatable)]:PATH:_files -/' \
-'*--dir=[Directory/directories whose entries to rename (repeatable)]:PATH:_files -/' \
-'--from=[Encoding the current names were mis-decoded as (auto-detect per name when omitted; requires --to utf-8)]:ENC:(utf-8 utf-16le utf-16be gbk big5 shift_jis euc-jp euc-kr iso-2022-jp koi8-r koi8-u windows-1251 x-mac-cyrillic iso-8859-2 iso-8859-3 iso-8859-4 iso-8859-5 iso-8859-6 iso-8859-7 iso-8859-8 iso-8859-8-i iso-8859-10 iso-8859-13 iso-8859-14 iso-8859-15 iso-8859-16 windows-1250 windows-1252 windows-1253 windows-1254 windows-1255 windows-1256 windows-1257 windows-1258 ibm866 windows-874 macintosh ascii)' \
+'*-d+[Directory/directories whose entries to rename (repeatable; required — renaming never defaults to the current directory)]:PATH:_files -/' \
+'*--dir=[Directory/directories whose entries to rename (repeatable; required — renaming never defaults to the current directory)]:PATH:_files -/' \
+'--from=[Encoding the current names were mis-decoded as (auto-detect per name when omitted; requires --to utf-8)]:ENC:(gbk big5 shift_jis euc-jp euc-kr iso-2022-jp koi8-r koi8-u windows-1251 x-mac-cyrillic iso-8859-2 iso-8859-3 iso-8859-4 iso-8859-5 iso-8859-6 iso-8859-7 iso-8859-8 iso-8859-8-i iso-8859-10 iso-8859-13 iso-8859-14 iso-8859-15 iso-8859-16 windows-1250 windows-1252 windows-1253 windows-1254 windows-1255 windows-1256 windows-1257 windows-1258 ibm866 windows-874 macintosh ascii)' \
 '--to=[Encoding to decode the recovered bytes as]:ENC:(utf-8 utf-16le utf-16be gbk big5 shift_jis euc-jp euc-kr iso-2022-jp koi8-r koi8-u windows-1251 x-mac-cyrillic iso-8859-2 iso-8859-3 iso-8859-4 iso-8859-5 iso-8859-6 iso-8859-7 iso-8859-8 iso-8859-8-i iso-8859-10 iso-8859-13 iso-8859-14 iso-8859-15 iso-8859-16 windows-1250 windows-1252 windows-1253 windows-1254 windows-1255 windows-1256 windows-1257 windows-1258 ibm866 windows-874 macintosh ascii)' \
 '*-e+[Additional directory names to exclude]:NAME:_default' \
 '*--exclude=[Additional directory names to exclude]:NAME:_default' \

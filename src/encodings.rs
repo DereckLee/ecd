@@ -130,6 +130,25 @@ pub fn supported_encoding_parser() -> PossibleValuesParser {
     PossibleValuesParser::new(SUPPORTED)
 }
 
+/// Clap value parser for `rename --from`: supported encodings except the ones
+/// that can never repair a name.
+///
+/// Excluded:
+/// - `utf-8`: encoding a name back as UTF-8 only ever turns clean text into
+///   mojibake (invalid bytes would have become U+FFFD already, so there is
+///   nothing to recover).
+/// - `utf-16le` / `utf-16be`: no native encoder in `encoding_rs`, so a
+///   `--from` round-trip is impossible.
+pub fn rename_from_parser() -> PossibleValuesParser {
+    const EXCLUDED: &[&str] = &["utf-8", "utf-16le", "utf-16be"];
+    PossibleValuesParser::new(
+        SUPPORTED
+            .iter()
+            .copied()
+            .filter(|name| !EXCLUDED.contains(name)),
+    )
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EncodingError {
     Unsupported(String),
@@ -217,6 +236,41 @@ mod tests {
         }
         for enc in PLANNED {
             assert!(names.contains(enc), "missing planned encoding {enc}");
+        }
+    }
+
+    #[test]
+    fn rename_from_parser_rejects_never_repairable_encodings() {
+        let cmd = clap::Command::new("t").arg(
+            clap::Arg::new("from")
+                .long("from")
+                .value_parser(rename_from_parser()),
+        );
+        // These can never repair a name (see rename_from_parser docs).
+        for bad in ["utf-8", "utf-16le", "utf-16be"] {
+            assert!(
+                cmd.clone()
+                    .try_get_matches_from(["t", "--from", bad])
+                    .is_err(),
+                "{bad} should be rejected"
+            );
+        }
+        // Everything else stays accepted.
+        for good in [
+            "gbk",
+            "big5",
+            "shift_jis",
+            "euc-jp",
+            "euc-kr",
+            "windows-1252",
+            "ascii",
+        ] {
+            assert!(
+                cmd.clone()
+                    .try_get_matches_from(["t", "--from", good])
+                    .is_ok(),
+                "{good} should be accepted"
+            );
         }
     }
 }

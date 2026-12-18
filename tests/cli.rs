@@ -29,16 +29,23 @@ fn help_prints() {
         .arg("--help")
         .assert()
         .success()
-        .stdout(predicate::str::contains("ecd check -f man.txt"));
+        .stdout(predicate::str::contains("Usage:"))
+        .stdout(predicate::str::contains("check"))
+        .stdout(predicate::str::contains("EXAMPLES").not())
+        .stdout(predicate::str::contains("ecd check -f man.txt").not());
 }
 
 #[test]
 fn check_help_prints() {
-    bin()
-        .args(["check", "--help"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("--file"));
+    for args in [["check", "--help"], ["help", "check"]] {
+        bin()
+            .args(args)
+            .assert()
+            .success()
+            .stdout(predicate::str::contains("--file"))
+            .stdout(predicate::str::contains("EXAMPLES"))
+            .stdout(predicate::str::contains("ecd check -f man.txt"));
+    }
 }
 
 #[test]
@@ -234,7 +241,8 @@ fn encodings_help_prints() {
         .args(["encodings", "--help"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("--list"));
+        .stdout(predicate::str::contains("--list"))
+        .stdout(predicate::str::contains("ecd encodings -l"));
 }
 
 #[test]

@@ -21,7 +21,8 @@ fn convert_help_prints() {
         .assert()
         .success()
         .stdout(predicate::str::contains("--from"))
-        .stdout(predicate::str::contains("--to"));
+        .stdout(predicate::str::contains("--to"))
+        .stdout(predicate::str::contains("ecd convert -f a.txt"));
 }
 
 #[test]

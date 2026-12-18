@@ -25,7 +25,7 @@ always: Always colorize (ANSI escapes; useful for piping to `less \-R`)
 .RE
 .TP
 \fB\-d\fR, \fB\-\-dir\fR \fI<PATH>\fR
-Directory/directories whose entries to rename (repeatable)
+Directory/directories whose entries to rename (repeatable; required — renaming never defaults to the current directory)
 .TP
 \fB\-r\fR, \fB\-\-recursive\fR
 Recurse into subdirectories (only direct children are considered when omitted)
@@ -37,12 +37,6 @@ Encoding the current names were mis\-decoded as (auto\-detect per name when omit
 .br
 \fIPossible values:\fR
 .RS 14
-.IP \(bu 2
-utf\-8
-.IP \(bu 2
-utf\-16le
-.IP \(bu 2
-utf\-16be
 .IP \(bu 2
 gbk
 .IP \(bu 2
@@ -217,3 +211,11 @@ Suppress plan output (errors and conflicts only)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+EXAMPLES:
+  ecd rename \-r \-d ./a              Preview name fixes (dry run, auto\-detect source encoding)
+  ecd rename \-\-from gbk \-\-to utf\-8 \-r \-d ./a \-\-apply   Rename gbk\-misread names to UTF\-8
+
+EXIT STATUS:
+  0   Success (including a dry run with no conflicts)
+  1   Conflicts or rename errors occurred; conflicting entries are left untouched

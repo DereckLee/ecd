@@ -104,7 +104,10 @@ Windows stores file names as UTF-16, so a garbled name is repaired by treating t
 
 Both `--from` and `--to` accept **any of the 38 supported encodings**, so the same
 rule handles Simplified/Traditional Chinese, Japanese, Korean, Cyrillic and
-Western names. The WHATWG codecs used here cover the common Windows codepages:
+Western names — with one exception: `--from` rejects `utf-8`, `utf-16le` and
+`utf-16be`, which can never repair a name (`utf-8` only turns clean text into
+mojibake; the UTF-16 codecs have no native encoder). The WHATWG codecs used here
+cover the common Windows codepages:
 `shift_jis` includes Windows-31J/CP932, `euc-kr` includes CP949, `gbk` includes
 GB18030. (CP437/CP850 are not WHATWG encodings and remain on the planned list.)
 
@@ -132,6 +135,24 @@ can also lose information when the name was garbled; such names are either
 skipped or shown with a different result in the dry-run preview, so review the
 preview before passing `--apply`.
 
+**Known limitations**
+
+- Target names are validated against **Windows file-name rules on every
+  platform** (forbidden characters, trailing space/dot, reserved device names,
+  255-code-unit limit), since the point of `rename` is to produce names that
+  also work on Windows file systems.
+- `--dir` roots that are symlinks or junctions are refused; pass the real
+  directory instead.
+- Case collisions are detected with a per-directory, runtime probe of the
+  filesystem's case sensitivity (cached), so case-only renames work correctly
+  on both case-insensitive (Windows, default macOS) and case-sensitive
+  (Linux) volumes. When the probe cannot decide, it falls back to the
+  platform default and errs on the safe side (spurious conflicts, never an
+  overwrite).
+- On Unix, `rename(2)` silently replaces an existing target. ecd checks
+  targets before renaming, but a file created by *another process* between
+  that check and the rename could still be overwritten.
+
 ### Options
 
 | Flag                     | Description                                    |
@@ -147,6 +168,20 @@ preview before passing `--apply`.
 | `-q`, `--quiet`          | Suppress normal output                         |
 | `-h`, `--help`           | Show help                                      |
 | `-V`, `--version`        | Show version                                   |
+
+### Rename options
+
+| Flag                     | Description                                    |
+| ------------------------ | ---------------------------------------------- |
+| `-d`, `--dir <PATH>`     | Directory to rename entries in (repeatable, required — never defaults to cwd) |
+| `-r`, `--recursive`      | Recurse into subdirectories                    |
+| `--from <ENC>`           | Encoding names were mis-decoded as (auto-detect per name when omitted; `utf-8`/`utf-16*` rejected) |
+| `--to <ENC>`             | Encoding to decode recovered bytes as (default: `utf-8`) |
+| `--apply`                | Actually rename (default: dry run)             |
+| `-e`, `--exclude <NAME>` | Extra directory names to exclude               |
+| `--no-default-excludes`  | Do not skip `.git`, `node_modules`, `target`   |
+| `-v`, `--verbose`        | Print per-entry skip reasons                   |
+| `-q`, `--quiet`          | Suppress plan output (errors and conflicts only) |
 
 ## Supported Encodings
 
